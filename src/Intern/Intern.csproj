@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsPackable>true</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <RootNamespace>Intern</RootNamespace>
+    <AssemblyName>Intern</AssemblyName>
+
+    <PackageId>Intern</PackageId>
+    <Description>High-performance, thread-safe strong and weak interners for .NET: lock-free lookups, allocation-free span/UTF-8 string interning, and generic interning with alternate-key lookups.</Description>
+    <Authors>Mirco De Zorzi</Authors>
+    <Copyright>Copyright (c) 2026 Mirco De Zorzi</Copyright>
+    <PackageTags>intern;interning;string-interning;weak;deduplication;performance;lock-free</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/mircodz/Intern</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/mircodz/Intern</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Intern.Tests" />
+    <InternalsVisibleTo Include="Intern.Benchmarks" />
+  </ItemGroup>
+
+</Project>

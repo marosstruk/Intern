@@ -1,0 +1,170 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: true
+
+jobs:
+  version-check:
+    name: version check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fail if the version is already released
+        run: |
+          VERSION="$(tr -d '[:space:]' < version)"
+          git fetch --tags --force
+          if git rev-parse --verify --quiet "refs/tags/$VERSION" >/dev/null; then
+            echo "::error file=version::Version $VERSION is already tagged. Bump the version file (make bump-patch/minor/major) before merging." >&2
+            exit 1
+          fi
+          LATEST="$(git tag --list | sort -V | tail -n1)"
+          if [ -n "$LATEST" ] && [ "$(printf '%s\n%s\n' "$LATEST" "$VERSION" | sort -V | tail -n1)" != "$VERSION" ]; then
+            echo "::error file=version::Version $VERSION must be greater than the latest release, $LATEST." >&2
+            exit 1
+          fi
+          echo "Version $VERSION has no tag yet (latest release: ${LATEST:-none})."
+
+  # The interners rely on lock-free reads, so they are exercised on both x64 and arm64 (weaker memory model).
+  test:
+    name: test ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-14, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore Intern.slnx
+
+      - name: Build (Release)
+        run: dotnet build Intern.slnx -c Release --no-restore --warnaserror
+
+      - name: Test (Release)
+        run: dotnet test --solution Intern.slnx --configuration Release --no-build --no-restore
+
+  build-and-test:
+    name: coverage and pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write   # coverage summary comment on pull requests
+    steps:
+    - uses: actions/checkout@v4
+
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '10.0.x'
+
+    - name: Restore
+      run: dotnet restore Intern.slnx
+
+    - name: Build (Release)
+      run: dotnet build Intern.slnx -c Release --no-restore --warnaserror
+
+    # Packed before the tests, whose coverage instruments the assemblies; Release publishes these packages.
+    - name: Pack
+      run: dotnet pack src/Intern/Intern.csproj --no-build --configuration Release
+
+    - name: Upload packages
+      uses: actions/upload-artifact@v4
+      with:
+        name: nuget-packages
+        path: out/package/release/
+        if-no-files-found: error
+        retention-days: 7
+
+    - name: Test with coverage
+      run: |
+        dotnet test --solution Intern.slnx --no-build --configuration Release \
+          --coverlet --coverlet-output-format cobertura \
+          --results-directory "$PWD/out/test-results/coverage"
+
+    - name: Generate coverage report
+      uses: danielpalme/ReportGenerator-GitHub-Action@5.3.11
+      with:
+        reports: 'out/test-results/**/*coverage.cobertura*.xml'
+        targetdir: 'out/coverage-report'
+        reporttypes: 'HtmlInline;Cobertura;MarkdownSummaryGithub;TextSummary'
+        tag: '${{ github.run_number }}_${{ github.run_id }}'
+
+    - name: Read coverage summary
+      id: coverage
+      if: always()
+      run: |
+        if [ -f out/coverage-report/Summary.txt ]; then
+          echo "summary<<EOF" >> $GITHUB_OUTPUT
+          cat out/coverage-report/Summary.txt >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+          LINE_COVERAGE=$(grep "Line coverage:" out/coverage-report/Summary.txt | grep -oP '\d+\.?\d*(?=%)')
+          echo "line_coverage=$LINE_COVERAGE" >> $GITHUB_OUTPUT
+
+          BRANCH_COVERAGE=$(grep "Branch coverage:" out/coverage-report/Summary.txt | grep -oP '\d+\.?\d*(?=%)')
+          echo "branch_coverage=$BRANCH_COVERAGE" >> $GITHUB_OUTPUT
+        else
+          echo "summary=Coverage report not found" >> $GITHUB_OUTPUT
+          echo "line_coverage=0" >> $GITHUB_OUTPUT
+          echo "branch_coverage=0" >> $GITHUB_OUTPUT
+        fi
+
+    - name: Add coverage summary to GitHub step summary
+      if: always()
+      run: |
+        echo "## Code Coverage Summary" >> $GITHUB_STEP_SUMMARY
+        echo "" >> $GITHUB_STEP_SUMMARY
+        if [ -f out/coverage-report/SummaryGithub.md ]; then
+          cat out/coverage-report/SummaryGithub.md >> $GITHUB_STEP_SUMMARY
+        else
+          echo "Coverage report not generated" >> $GITHUB_STEP_SUMMARY
+        fi
+
+    - name: Post coverage comment on PR
+      if: github.event_name == 'pull_request'
+      uses: marocchino/sticky-pull-request-comment@v2
+      with:
+        header: coverage
+        message: |
+          ## Code Coverage Report
+
+          **Line Coverage:** ${{ steps.coverage.outputs.line_coverage }}%
+          **Branch Coverage:** ${{ steps.coverage.outputs.branch_coverage }}%
+
+          <details>
+          <summary>View detailed coverage</summary>
+
+          ```
+          ${{ steps.coverage.outputs.summary }}
+          ```
+
+          </details>
+
+          ---
+          *Coverage report generated for commit ${{ github.sha }}*
+
+    - name: Upload coverage report artifact
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-report
+        path: out/coverage-report/
+        retention-days: 30
