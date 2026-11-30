@@ -85,7 +85,8 @@ jobs:
       - name: Verify package
         run: |
           test -f "$OUT_DIR/Intern.$VERSION.nupkg"
-          smoke=out/smoke
+          # Outside the repo, so the smoke project doesn't inherit Directory.*.props (central package management).
+          smoke="$RUNNER_TEMP/smoke"
           mkdir -p "$smoke"
           cat > "$smoke/Smoke.csproj" <<CSPROJ
           <Project Sdk="Microsoft.NET.Sdk">
