@@ -3,6 +3,15 @@ using BenchmarkDotNet.Attributes;
 
 namespace Intern.Benchmarks;
 
+// BenchmarkDotNet v0.15.8, macOS Tahoe 26.2, Apple M4 Pro (14 cores), .NET 10.0.3 Arm64 RyuJIT, ShortRun job
+//
+// | Method          | Mean      | Ratio | Allocated |
+// |---------------- |----------:|------:|----------:|
+// | FromString      |  61.57 us |  1.00 |         - |
+// | FromSpan        |  60.44 us |  0.98 |         - |
+// | FromUtf8        | 116.15 us |  1.89 |         - |
+// | StringDotIntern | 621.62 us | 10.10 |         - |
+
 /// <summary>Interning hits from each input representation, against the runtime's own <see cref="string.Intern"/>.</summary>
 [MemoryDiagnoser]
 public class SourceBenchmarks

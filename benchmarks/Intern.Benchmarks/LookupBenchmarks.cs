@@ -5,6 +5,22 @@ using BenchmarkDotNet.Attributes;
 
 namespace Intern.Benchmarks;
 
+// BenchmarkDotNet v0.15.8, macOS Tahoe 26.2, Apple M4 Pro (14 cores), .NET 10.0.3 Arm64 RyuJIT, ShortRun job
+//
+// | Method               | Words  | Mean         | Ratio | Allocated |
+// |--------------------- |------- |-------------:|------:|----------:|
+// | StringInterner       | 1000   |     6.330 us |  1.00 |         - |
+// | WeakStringInterner   | 1000   |     5.988 us |  0.95 |         - |
+// | GenericInterner      | 1000   |    13.161 us |  2.08 |         - |
+// | ConcurrentDictionary | 1000   |     7.360 us |  1.16 |         - |
+// | LockedDictionary     | 1000   |    12.193 us |  1.93 |         - |
+// |                      |        |              |       |           |
+// | StringInterner       | 100000 | 1,388.360 us |  1.00 |         - |
+// | WeakStringInterner   | 100000 | 1,289.239 us |  0.93 |         - |
+// | GenericInterner      | 100000 | 2,127.602 us |  1.53 |         - |
+// | ConcurrentDictionary | 100000 | 2,353.738 us |  1.70 |         - |
+// | LockedDictionary     | 100000 | 2,712.874 us |  1.95 |         - |
+
 /// <summary>The hot path: interning text that is already interned, from a span (no string allocated).</summary>
 [MemoryDiagnoser]
 public class LookupBenchmarks
