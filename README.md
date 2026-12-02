@@ -16,6 +16,11 @@ string c = strings.InternUtf8("hello"u8);      // straight from UTF-8 bytes
 // in order and including duplicates. A null element throws.
 List<string> names = strings.InternAll(rawNames).ToList();
 
+// Options: every interner's constructor takes an optional InternerOptions.
+// With AllowNull, Intern(null) returns null instead of throwing, and nothing is added.
+var lenient = new StringInterner(options: new InternerOptions { AllowNull = true });
+string? none = lenient.Intern(null);
+
 // Weak: canonical strings can be garbage collected once unused.
 var weak = new WeakStringInterner();
 string d = weak.Intern(buffer.AsSpan(0, length));

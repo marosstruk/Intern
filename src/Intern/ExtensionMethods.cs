@@ -19,7 +19,8 @@ public static class ExtensionMethods
     /// <returns>The canonical instance of each element of <paramref name="source"/>.</returns>
     /// <remarks>
     /// Elements are interned one at a time as the result is enumerated, and again on every enumeration.
-    /// A <see langword="null"/> element throws <see cref="ArgumentNullException"/> when it is reached.
+    /// A <see langword="null"/> element throws <see cref="ArgumentNullException"/> when it is reached, unless
+    /// <see cref="Interner{T}.AllowNull"/> is <see langword="true"/>, in which case it is yielded as <see langword="null"/>.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="interner"/> or <paramref name="source"/> is <see langword="null"/>.</exception>
     public static IEnumerable<T> InternAll<T>(this Interner<T> interner, IEnumerable<T> source)
@@ -49,7 +50,8 @@ public static class ExtensionMethods
     /// <remarks>
     /// <para>
     /// Elements are interned one at a time as the result is enumerated, and again on every enumeration.
-    /// A <see langword="null"/> element throws <see cref="ArgumentNullException"/> when it is reached.
+    /// A <see langword="null"/> element throws <see cref="ArgumentNullException"/> when it is reached, unless
+    /// <see cref="WeakInterner{T}.AllowNull"/> is <see langword="true"/>, in which case it is yielded as <see langword="null"/>.
     /// </para>
     /// <para>
     /// The interner does not keep yielded instances alive. If one is collected before an equal element is
@@ -83,7 +85,8 @@ public static class ExtensionMethods
     /// <returns>The canonical instance of each string in <paramref name="source"/>.</returns>
     /// <remarks>
     /// Strings are interned one at a time as the result is enumerated, and again on every enumeration.
-    /// A <see langword="null"/> element throws <see cref="ArgumentNullException"/> when it is reached.
+    /// A <see langword="null"/> element throws <see cref="ArgumentNullException"/> when it is reached, unless
+    /// <see cref="StringInterner.AllowNull"/> is <see langword="true"/>, in which case it is yielded as <see langword="null"/>.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="interner"/> or <paramref name="source"/> is <see langword="null"/>.</exception>
     public static IEnumerable<string> InternAll(this StringInterner interner, IEnumerable<string> source)
@@ -112,7 +115,8 @@ public static class ExtensionMethods
     /// <remarks>
     /// <para>
     /// Strings are interned one at a time as the result is enumerated, and again on every enumeration.
-    /// A <see langword="null"/> element throws <see cref="ArgumentNullException"/> when it is reached.
+    /// A <see langword="null"/> element throws <see cref="ArgumentNullException"/> when it is reached, unless
+    /// <see cref="WeakStringInterner.AllowNull"/> is <see langword="true"/>, in which case it is yielded as <see langword="null"/>.
     /// </para>
     /// <para>
     /// The interner does not keep yielded strings alive. If one is collected before an equal string is

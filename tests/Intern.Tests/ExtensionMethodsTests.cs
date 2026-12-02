@@ -77,6 +77,34 @@ public class ExtensionMethodsTests
     }
 
     [Fact]
+    public void InternAll_AllowNull_YieldsNullElements()
+    {
+        var options = new InternerOptions { AllowNull = true };
+        var interner = new Interner<string?>(options: options);
+        var weak = new WeakInterner<string>(options: options);
+        var strings = new StringInterner(options: options);
+        var weakStrings = new WeakStringInterner(options: options);
+        string?[] source = [null, TestData.Fresh("a"), null, TestData.Fresh("a")];
+
+        IEnumerable<string?>[] results =
+            [interner.InternAll(source), weak.InternAll<string>(source!), strings.InternAll(source!), weakStrings.InternAll(source!)];
+
+        foreach (IEnumerable<string?> result in results)
+        {
+            string?[] items = result.ToArray();
+            Assert.Equal(source, items);
+            Assert.Same(source[1], items[1]);
+            Assert.Same(source[1], items[3]);
+        }
+
+        Assert.Equal(1, interner.Count);
+        Assert.Equal(1, weak.Count);
+        Assert.Equal(1, strings.Count);
+        Assert.Equal(1, weakStrings.Count);
+        GC.KeepAlive(source);
+    }
+
+    [Fact]
     public void InternAll_InternsOnlyWhatIsEnumerated()
     {
         var interner = new Interner<string>();
